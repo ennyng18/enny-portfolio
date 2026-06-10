@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TerpShield — Campus Safety DB (Interactive Sandbox)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg: oklch(0.987 0.003 85);
+    --bg-2: oklch(0.972 0.004 85);
+    --bg-3: oklch(0.955 0.005 85);
+    --ink: oklch(0.22 0.008 75);
+    --ink-soft: oklch(0.42 0.008 75);
+    --muted: oklch(0.62 0.006 75);
+    --line: oklch(0.90 0.004 75);
+    --line-soft: oklch(0.94 0.003 75);
+    --blue: #2f62e0;
+    --blue-soft: color-mix(in oklch, var(--blue) 9%, transparent);
+    --blue-line: color-mix(in oklch, var(--blue) 35%, transparent);
+    --navy: #0a1224;
+    --navy-2: #0d162c;
+    --navy-line: #1d2942;
+    --code-key: #6f9bff;
+    --code-fn: #7fd1c9;
+    --code-str: #c9a06a;
+    --code-txt: #c5d0e6;
+    --amber: #f3c623;
+    --font-display:"Space Grotesk","Hanken Grotesk",system-ui,sans-serif;
+    --font-body:"Hanken Grotesk",system-ui,sans-serif;
+    --font-mono:"Space Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--font-body); font-size:16px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .shell{ max-width:880px; margin:0 auto; padding:clamp(20px,4vw,40px) clamp(16px,4vw,32px) 56px; }
+
+  /* ---- intro card ---- */
+  .intro{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:24px; flex-wrap:wrap;
+    background:var(--bg-2); border:1px solid var(--line); border-radius:14px;
+    padding:clamp(20px,3vw,30px) clamp(20px,3vw,32px); margin-bottom:36px;
+  }
+  .intro h1{ font-family:var(--font-display); font-weight:600; font-size:clamp(20px,2.4vw,25px); letter-spacing:-0.02em; margin:0; }
+  .intro .sub{ font-family:var(--font-mono); font-size:12.5px; color:var(--muted); margin-top:8px; max-width:34ch; line-height:1.6; }
+  .toggle{ display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--bg); flex:none; }
+  .toggle button{
+    appearance:none; border:none; cursor:pointer; background:transparent; color:var(--ink-soft);
+    font-family:var(--font-body); font-size:13.5px; font-weight:500; line-height:1.25;
+    padding:11px 16px; display:flex; align-items:center; gap:8px; transition:background .18s,color .18s;
+  }
+  .toggle button + button{ border-left:1px solid var(--line); }
+  .toggle button .ic{ width:15px; height:15px; opacity:.7; }
+  .toggle button.on{ background:var(--ink); color:var(--bg); }
+  .toggle button.on .ic{ opacity:1; }
+
+  /* ---- section label ---- */
+  .seclabel{ font-family:var(--font-mono); font-size:12px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:var(--blue); margin:0 0 18px; }
+
+  /* ---- entity tabs ---- */
+  .tabs{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:22px; }
+  .tab{
+    appearance:none; cursor:pointer; font-family:var(--font-body); font-size:14.5px; font-weight:500;
+    background:var(--bg); border:1px solid var(--line); color:var(--ink-soft);
+    border-radius:10px; padding:9px 16px; transition:all .16s;
+  }
+  .tab:hover{ border-color:var(--ink-soft); color:var(--ink); }
+  .tab.on{ background:var(--blue-soft); border-color:var(--blue-line); color:var(--blue); }
+
+  /* ---- fields table ---- */
+  .panel{ border:1px solid var(--line); border-radius:14px; background:var(--bg); overflow:hidden; }
+  .panel-head{ display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 22px 14px; }
+  .panel-head .title{ font-family:var(--font-display); font-weight:600; font-size:13px; letter-spacing:0.04em; text-transform:uppercase; }
+  .panel-head .flag{ font-family:var(--font-mono); font-size:11.5px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--blue); }
+  .field{ display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:16px 22px; border-top:1px solid var(--line-soft); }
+  .field .left{ display:flex; align-items:center; gap:10px; }
+  .field .pk{ font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:0.06em; color:#7a5b00; background:var(--amber); border-radius:5px; padding:2px 6px; }
+  .field .fk{ font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:0.06em; color:var(--blue); background:var(--blue-soft); border:1px solid var(--blue-line); border-radius:5px; padding:1px 6px; }
+  .field .fname{ font-family:var(--font-mono); font-size:16px; color:var(--ink); }
+  .field .right{ text-align:right; min-width:0; }
+  .field .ftype{ font-family:var(--font-mono); font-size:13.5px; color:var(--ink-soft); }
+  .field .fdesc{ font-style:italic; font-size:13px; color:var(--muted); margin-top:3px; line-height:1.4; }
+
+  /* ---- ER diagram view ---- */
+  .erd{ padding:24px 22px 26px; display:none; }
+  .erd.show{ display:block; }
+  .er-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-bottom:20px; }
+  .er-ent{ border:1px solid var(--line); border-radius:11px; background:var(--bg-2); padding:14px 16px; }
+  .er-ent b{ font-family:var(--font-display); font-weight:600; font-size:15px; display:flex; align-items:center; gap:8px; }
+  .er-ent b::before{ content:""; width:8px; height:8px; border-radius:3px; background:var(--blue); }
+  .er-ent i{ font-style:normal; font-family:var(--font-mono); font-size:11.5px; color:var(--muted); display:block; margin-top:8px; line-height:1.7; }
+  .er-rels{ font-family:var(--font-mono); font-size:12.5px; color:var(--ink-soft); line-height:1.9; border-top:1px solid var(--line-soft); padding-top:16px; }
+  .er-rels b{ color:var(--blue); }
+  .schema-wrap{ display:block; }
+  .schema-wrap.hide{ display:none; }
+
+  /* ---- terminal ---- */
+  .term{ margin-top:30px; border-radius:14px; overflow:hidden; box-shadow:0 18px 50px rgba(8,16,36,.16); }
+  .term-bar{ display:flex; align-items:center; justify-content:space-between; gap:16px; background:var(--navy-2); padding:14px 18px; }
+  .term-bar .t{ font-family:var(--font-mono); font-size:12.5px; color:#8a98b8; letter-spacing:0.02em; }
+  .run{ appearance:none; cursor:pointer; border:none; background:var(--blue); color:#fff; font-family:var(--font-body); font-weight:600; font-size:13.5px; padding:9px 16px; border-radius:9px; display:inline-flex; align-items:center; gap:8px; transition:filter .15s, transform .05s; }
+  .run:hover{ filter:brightness(1.08); }
+  .run:active{ transform:translateY(1px); }
+  .run .tri{ font-size:11px; }
+
+  .editor{ position:relative; background:var(--navy); }
+  .editor pre, .editor textarea{
+    margin:0; font-family:var(--font-mono); font-size:14px; line-height:1.75;
+    padding:20px 22px; white-space:pre-wrap; word-break:break-word; tab-size:2;
+  }
+  .editor pre{ color:var(--code-txt); pointer-events:none; min-height:96px; }
+  .editor textarea{
+    position:absolute; inset:0; width:100%; height:100%; resize:none; border:none; outline:none;
+    background:transparent; color:transparent; caret-color:#9fd0ff; overflow:hidden;
+  }
+  .tok-key{ color:var(--code-key); font-weight:700; }
+  .tok-fn{ color:var(--code-fn); }
+  .tok-str{ color:var(--code-str); }
+  .tok-num{ color:#d39a9a; }
+  .tok-com{ color:#5b6a86; font-style:italic; }
+
+  /* ---- results ---- */
+  .results{ margin-top:18px; background:var(--navy); border:1px solid var(--navy-line); border-radius:14px; min-height:230px; padding:22px; color:#aeb9d4; }
+  .res-empty{ display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; min-height:186px; gap:14px; }
+  .res-empty svg{ opacity:.5; }
+  .res-empty p{ font-family:var(--font-mono); font-size:12.5px; color:#7c89a8; margin:0; line-height:1.8; }
+  .res-empty p.tip{ color:#5d6a88; font-size:11.5px; }
+  .res-head{ display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; }
+  .res-head .q{ font-family:var(--font-mono); font-size:11.5px; letter-spacing:0.08em; text-transform:uppercase; color:#6f7ea0; }
+  .res-head .count{ font-family:var(--font-mono); font-size:11.5px; color:var(--code-fn); }
+  table.res{ width:100%; border-collapse:collapse; font-family:var(--font-mono); font-size:13px; }
+  table.res th{ text-align:left; color:#7e8cad; font-weight:400; padding:8px 14px 8px 0; border-bottom:1px solid var(--navy-line); white-space:nowrap; }
+  table.res td{ color:#d6deef; padding:9px 14px 9px 0; border-bottom:1px solid #131d35; white-space:nowrap; }
+  table.res tr:last-child td{ border-bottom:none; }
+  table.res td.num, table.res th.num{ text-align:right; padding-right:0; }
+  .res-find{ margin-top:16px; padding-top:14px; border-top:1px solid var(--navy-line); font-size:13px; color:#aeb9d4; line-height:1.55; }
+  .res-find b{ color:#fff; }
+  .res-find .dot{ color:var(--code-fn); }
+  .blink{ display:inline-block; }
+
+  @media (max-width:560px){
+    .intro{ flex-direction:column; }
+    .toggle{ width:100%; }
+    .toggle button{ flex:1; justify-content:center; }
+    .er-grid{ grid-template-columns:1fr; }
+    .field .right{ display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- intro -->
+  <div class="intro">
+    <div>
+      <h1>TerpShield Interactive Sandbox</h1>
+      <div class="sub">Campus safety incident database · relational entity modeling &amp; query validation</div>
+    </div>
+    <div class="toggle" id="modeToggle">
+      <button class="on" data-mode="schema"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Schema Explorer</button>
+      <button data-mode="erd"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M10 6h4a3 3 0 0 1 3 3v5"/></svg>ER Diagram</button>
+    </div>
+  </div>
+
+  <p class="seclabel">System Schema Mapping</p>
+
+  <!-- schema explorer -->
+  <div class="schema-wrap" id="schemaWrap">
+    <div class="tabs" id="tabs"></div>
+    <div class="panel">
+      <div class="panel-head">
+        <span class="title" id="tblTitle">CASE — FIELDS TABLE</span>
+        <span class="flag">Constrained</span>
+      </div>
+      <div id="fields"></div>
+    </div>
+  </div>
+
+  <!-- ER diagram -->
+  <div class="panel erd" id="erd">
+    <div class="er-grid">
+      <div class="er-ent"><b>Case</b><i>caseNumber · PK<br>reportDate · locationId · FK</i></div>
+      <div class="er-ent"><b>Arrest</b><i>arrestId · PK<br>caseNumber · FK · charge · sex · race</i></div>
+      <div class="er-ent"><b>Disposition</b><i>dispositionId · PK<br>caseNumber · FK · status</i></div>
+      <div class="er-ent"><b>Location</b><i>locationId · PK<br>road · blockNumber · zone</i></div>
+    </div>
+    <div class="er-rels">
+      Location <b>1 : N</b> Case &nbsp;—&nbsp; one location hosts many cases<br>
+      Case <b>1 : N</b> Arrest &nbsp;—&nbsp; a case can yield multiple arrests<br>
+      Case <b>1 : 1</b> Disposition &nbsp;—&nbsp; each case resolves to one outcome<br>
+      <span style="color:var(--muted)">All links enforced with FOREIGN KEY constraints on caseNumber / locationId</span>
+    </div>
+  </div>
+
+  <!-- terminal -->
+  <div class="term">
+    <div class="term-bar">
+      <span class="t">SQL Terminal v1.1 · TerpShield&nbsp;DB Sandbox</span>
+      <button class="run" id="runBtn"><span class="tri">▶</span> Execute Query</button>
+    </div>
+    <div class="editor">
+      <pre id="hl"></pre>
+      <textarea id="sql" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    </div>
+  </div>
+
+  <!-- results -->
+  <div class="results" id="results">
+    <div class="res-empty">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#5f6e90" stroke-width="1.6"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+      <p>Run the SQL query to pull records from the campus-safety repository.</p>
+      <p class="tip">Tip: switch entities above to load a matching analytical query, then Execute.</p>
+    </div>
+  </div>
+
+</div>
+
+<script src="terpshield-data.js"></script>
+<script src="terpshield-sandbox.js"></script>
+</body>
+</html>
